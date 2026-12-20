@@ -1,5 +1,8 @@
 package id.ac.upb.asetpinjam.api.error;
 
+import id.ac.upb.asetpinjam.api.aset.AsetTidakDitemukanException;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
@@ -14,4 +17,12 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+     @ExceptionHandler(AsetTidakDitemukanException.class)
+    public ResponseEntity<Void> tidakDitemukan(AsetTidakDitemukanException e) {
+        return ResponseEntity.notFound().build();
+    }
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Void> argumenTidakValid(IllegalArgumentException e) {
+        return ResponseEntity.badRequest().build();
+    }
 }
