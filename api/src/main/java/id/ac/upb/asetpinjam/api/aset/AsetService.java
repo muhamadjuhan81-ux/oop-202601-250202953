@@ -2,13 +2,11 @@ package id.ac.upb.asetpinjam.api.aset;
 
 import id.ac.upb.asetpinjam.factory.AsetFactory;
 import id.ac.upb.asetpinjam.model.Aset;
+import id.ac.upb.asetpinjam.model.Kondisi;
+import id.ac.upb.asetpinjam.model.StatusAset;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
-/**
- * Minggu 12: logika aplikasi di antara controller dan repository.
- * Gunakan AsetFactory dari modul core untuk membuat objek aset (jangan membuat sendiri per jenis di sini).
- */
 @Service
 public class AsetService {
 
@@ -18,16 +16,9 @@ public class AsetService {
         this.repository = repository;
     }
 
-    /**
-     * TODO minggu 12: buat aset dari permintaan lalu simpan.
-     * Minggu 13: kode yang sudah ada melempar AsetSudahAdaException.
-     */
-     public AsetResponse buat(AsetRequest permintaan) {
-       Aset aset = AsetFactory.buat(
-                permintaan.jenis(),
-                permintaan.kode(),
-                permintaan.nama(),
-                susunAtribut(permintaan));
+    public AsetResponse buat(AsetRequest permintaan) {
+        Aset aset = AsetFactory.buat(permintaan.jenis(), permintaan.kode(),
+                permintaan.nama(), susunAtribut(permintaan));
         if (repository.cariByKode(aset.getKode()).isPresent()) {
             throw new AsetSudahAdaException(aset.getKode());
         }
@@ -35,32 +26,46 @@ public class AsetService {
         return AsetResponse.dari(aset);
     }
 
-    /** TODO minggu 12: tidak ketemu melempar AsetTidakDitemukanException. */
-     public AsetResponse cari(String kode) {
-        return repository.cariByKode(kode)
-                .map(AsetResponse::dari)
-                .orElseThrow(() -> new AsetTidakDitemukanException(kode));
+    public AsetResponse cari(String kode) {
+        return AsetResponse.dari(ambil(kode));
     }
 
-
-    /** TODO minggu 12. */
-    public List<AsetResponse> semua() {
+    /** Semua aset, atau yang namanya mengandung kata tertentu. */
+    public List<AsetResponse> semua(String nama) {
+        String kata = nama == null ? "" : nama.toLowerCase();
         return repository.semua().stream()
+                .filter(a -> a.getNama().toLowerCase().contains(kata))
                 .map(AsetResponse::dari)
                 .toList();
     }
 
-    /** TODO minggu 12: tidak ketemu melempar AsetTidakDitemukanException. */
+    public AsetResponse ubah(String kode, AsetUbahRequest permintaan) {
+        Aset aset = ambil(kode);
+        aset.setNama(permintaan.nama());
+        aset.setKondisi(permintaan.kondisi());
+        if (permintaan.kondisi() == Kondisi.RUSAK_BERAT) {
+            aset.setStatus(StatusAset.RUSAK);
+        } else if (aset.getStatus() == StatusAset.RUSAK) {
+            aset.setStatus(StatusAset.TERSEDIA);
+        }
+        repository.simpan(aset);
+        return AsetResponse.dari(aset);
+    }
+
     public void hapus(String kode) {
         if (!repository.hapus(kode)) {
             throw new AsetTidakDitemukanException(kode);
         }
     }
 
+    private Aset ambil(String kode) {
+        return repository.cariByKode(kode)
+                .orElseThrow(() -> new AsetTidakDitemukanException(kode));
+    }
 
- private String[] susunAtribut(AsetRequest p) {
+    private String[] susunAtribut(AsetRequest p) {
         if (p.jenis() == null) {
-            return new String[0]; // AsetFactory yang menolak jenis null
+            return new String[0];
         }
         return switch (p.jenis()) {
             case RUANG -> new String[] {

@@ -2,6 +2,8 @@ package id.ac.upb.asetpinjam.api.error;
 
 import id.ac.upb.asetpinjam.api.aset.AsetSudahAdaException;
 import id.ac.upb.asetpinjam.api.aset.AsetTidakDitemukanException;
+import id.ac.upb.asetpinjam.exception.DataAksesException;
+import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -11,24 +13,15 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-/**
- * Minggu 12-13: satu tempat memetakan exception ke respons HTTP berbentuk KesalahanApi.
- *
- * <p>Pemetaan yang diuji:
- * AsetTidakDitemukanException -> 404; AsetSudahAdaException -> 409;
- * MethodArgumentNotValidException (validasi @Valid) -> 400 dengan "kesalahan" berisi pesan per field;
- * IllegalArgumentException (mis. dari AsetFactory) -> 400.
- *
- * <p>TODO: tambahkan metode @ExceptionHandler untuk masing-masing.
- */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-       @ExceptionHandler(AsetTidakDitemukanException.class)
+
+    @ExceptionHandler(AsetTidakDitemukanException.class)
     public ResponseEntity<KesalahanApi> tidakDitemukan(AsetTidakDitemukanException e) {
         return bentuk(HttpStatus.NOT_FOUND, e.getMessage(), Map.of());
     }
 
-   @ExceptionHandler(AsetSudahAdaException.class)
+    @ExceptionHandler(AsetSudahAdaException.class)
     public ResponseEntity<KesalahanApi> sudahAda(AsetSudahAdaException e) {
         return bentuk(HttpStatus.CONFLICT, e.getMessage(), Map.of());
     }
@@ -41,17 +34,28 @@ public class GlobalExceptionHandler {
         return bentuk(HttpStatus.BAD_REQUEST, "Validasi gagal", perField);
     }
 
-     @ExceptionHandler(IllegalArgumentException.class)
+    @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<KesalahanApi> argumenTidakValid(IllegalArgumentException e) {
         return bentuk(HttpStatus.BAD_REQUEST, e.getMessage(), Map.of());
     }
 
-     @ExceptionHandler(HttpMessageNotReadableException.class)
+    @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<KesalahanApi> badanTidakTerbaca(HttpMessageNotReadableException e) {
         return bentuk(HttpStatus.BAD_REQUEST, "Badan permintaan tidak valid", Map.of());
     }
 
-     private ResponseEntity<KesalahanApi> bentuk(
+    /** SQLState berawalan 23 = melanggar aturan tabel (kode ganda, data masih dipakai). */
+    @ExceptionHandler(DataAksesException.class)
+    public ResponseEntity<KesalahanApi> dataAkses(DataAksesException e) {
+        if (e.getCause() instanceof SQLException s
+                && s.getSQLState() != null && s.getSQLState().startsWith("23")) {
+            return bentuk(HttpStatus.CONFLICT,
+                    "Data bertentangan dengan data yang sudah ada", Map.of());
+        }
+        return bentuk(HttpStatus.INTERNAL_SERVER_ERROR, "Gagal mengakses database", Map.of());
+    }
+
+    private ResponseEntity<KesalahanApi> bentuk(
             HttpStatus status, String pesan, Map<String, String> kesalahan) {
         return ResponseEntity.status(status)
                 .body(new KesalahanApi(status.value(), pesan, kesalahan));

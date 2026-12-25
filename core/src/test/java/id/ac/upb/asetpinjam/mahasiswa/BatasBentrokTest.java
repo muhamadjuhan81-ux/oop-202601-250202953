@@ -7,6 +7,7 @@ import id.ac.upb.asetpinjam.model.Peminjam;
 import id.ac.upb.asetpinjam.model.Peminjaman;
 import id.ac.upb.asetpinjam.model.Ruang;
 import java.time.LocalDateTime;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.Test;
  *
  * <p>Syarat minggu 10: folder ini memuat minimal 8 tes (tidak termasuk contoh bawaan ini).
  */
+@Tag("week14")
 class BatasBentrokTest {
 
     private static LocalDateTime jam(int jam, int menit) {
