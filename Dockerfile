@@ -5,7 +5,7 @@ COPY core/pom.xml core/pom.xml
 COPY api/pom.xml api/pom.xml
 COPY core/src core/src
 COPY api/src api/src
-RUN mvn -pl api -am package -DskipTests
+RUN --mount=type=cache,target=/root/.m2 mvn -pl api -am package -DskipTests
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
